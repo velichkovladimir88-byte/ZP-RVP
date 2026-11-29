@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ЗП бійця РВП</title>
+
+    <!-- PWA & Web App Manifest Link & Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-title" content="ЗП бійця РВП">
+    <meta name="application-name" content="ЗП бійця РВП">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0b0d13">
+    <link rel="icon" type="image/png" href="icons/icon-soldier-64.png">
+    <link rel="apple-touch-icon" href="icons/icon-soldier-180.png">
+
+    <!-- Firebase (синхронізація з додатком командира) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js"></script>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        tactical: {
+                            bg: '#0b0d13',
+                            card: '#131722',
+                            cardHover: '#1c2232',
+                            accent: '#d4af37',
+                            gold: '#d4af37',
+                            goldDark: '#b8860b',
+                            goldLight: '#f3e5ab',
+                            silver: '#94a3b8',
+                            border: '#2a3245',
+                            khati: '#16a34a',
+                            combat: '#ea580c'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #080a0f;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        /* Day styling for Khati calendar */
+        .day-khati.selected {
+            background-color: #16a34a !important;
+            color: #ffffff !important;
+            font-weight: 700;
+            border-color: #4ade80 !important;
+            box-shadow: 0 2px 10px rgba(22, 163, 74, 0.4);
+        }
+
+        /* Day styling for Combat calendar */
+        .day-combat.selected {
+            background-color: #ea580c !important;
+            color: #ffffff !important;
+            font-weight: 700;
+            border-color: #fb923c !important;
+            box-shadow: 0 2px 10px rgba(234, 88, 12, 0.4);
+        }
+
+        .tab-active {
+            border-bottom: 3px solid #d4af37;
+            color: #d4af37 !important;
+            font-weight: 700;
+        }
+
+        /* High-quality vector emblem backdrop for 23 ORB Shield & Owl */
+        .bg-tactical-image {
+            background-color: #080a0f;
+            position: relative;
+        }
+
+        .bg-tactical-image::before {
+            content: "";
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            max-width: 28rem;
+            height: 66.666vh;
+            z-index: 0;
+            opacity: 0.2; /* 80% transparency (20% visibility) */
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 650" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="goldBorder" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23f5d77f"/><stop offset="50%" stop-color="%23c5a059"/><stop offset="100%" stop-color="%238a6d1c"/></linearGradient><linearGradient id="goldRibbon" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="%23d4af37"/><stop offset="100%" stop-color="%23785a14"/></linearGradient><linearGradient id="silverFeather" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23e2e8f0"/><stop offset="50%" stop-color="%2394a3b8"/><stop offset="100%" stop-color="%23475569"/></linearGradient><filter id="dropShadow"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="%23000" flood-opacity="0.9"/></filter></defs><g filter="url(%23dropShadow)"><path d="M70,30 L430,30 C430,30 450,330 250,600 C50,330 70,30 70,30 Z" fill="%230b0e14" stroke="url(%23goldBorder)" stroke-width="10"/><path d="M84,44 L416,44 C416,44 434,320 250,578 C66,320 84,44 84,44 Z" fill="none" stroke="%23222a3a" stroke-width="3"/><path d="M110,65 Q250,45 390,65 L370,115 Q250,95 130,115 Z" fill="url(%23goldRibbon)" stroke="%23f5d77f" stroke-width="2"/><text x="250" y="93" font-family="Georgia, serif" font-weight="900" font-size="24" fill="%23ffffff" text-anchor="middle" letter-spacing="4">VIDE AUDI TACE</text><path d="M190,140 L310,140 L310,210 L190,210 Z M210,125 L290,125 L290,140 L210,140 Z M230,110 L270,110 L270,125 L230,125 Z" fill="%239a7b2c" stroke="%23f5d77f" stroke-width="2"/><path d="M230,170 A20,25 0 0 1 270,170 L270,210 L230,210 Z" fill="%230b0e14" stroke="%23f5d77f" stroke-width="2"/><path d="M110,180 Q200,260 210,380 Q160,320 110,180 Z" fill="url(%23silverFeather)" stroke="%23334155" stroke-width="1.5"/><path d="M390,180 Q300,260 290,380 Q340,320 390,180 Z" fill="url(%23silverFeather)" stroke="%23334155" stroke-width="1.5"/><path d="M130,210 Q220,280 230,420 Q180,360 130,210 Z" fill="url(%23silverFeather)" stroke="%23475569" stroke-width="1.5"/><path d="M370,210 Q280,280 270,420 Q320,360 370,210 Z" fill="url(%23silverFeather)" stroke="%23475569" stroke-width="1.5"/><g transform="translate(180, 240)"><path d="M35,10 Q70,-10 105,10 Q140,50 70,140 Q0,50 35,10 Z" fill="%231e293b" stroke="%23cbd5e1" stroke-width="3"/><circle cx="45" cy="50" r="18" fill="%230f172a" stroke="url(%23goldBorder)" stroke-width="3"/><circle cx="95" cy="50" r="18" fill="%230f172a" stroke="url(%23goldBorder)" stroke-width="3"/><circle cx="45" cy="50" r="7" fill="%23f59e0b"/><circle cx="95" cy="50" r="7" fill="%23f59e0b"/><polygon points="70,55 60,80 80,80" fill="url(%23goldBorder)"/><path d="M20,110 Q70,150 120,110" fill="none" stroke="url(%23goldBorder)" stroke-width="4"/></g><g stroke="url(%23goldBorder)" stroke-width="8" stroke-linecap="round"><line x1="120" y1="520" x2="380" y2="360"/><line x1="380" y1="520" x2="120" y2="360"/><circle cx="130" cy="510" r="12" fill="%230b0e14" stroke="url(%23goldBorder)" stroke-width="3"/><circle cx="370" cy="510" r="12" fill="%230b0e14" stroke="url(%23goldBorder)" stroke-width="3"/><circle cx="130" cy="370" r="12" fill="%230b0e14" stroke="url(%23goldBorder)" stroke-width="3"/><circle cx="370" cy="370" r="12" fill="%230b0e14" stroke="url(%23goldBorder)" stroke-width="3"/></g></g></svg>');
+            background-size: contain;
+            background-position: center center;
+            background-repeat: no-repeat;
+            pointer-events: none;
+        }
+
+        header, main {
+            position: relative;
+            z-index: 10;
+        }
+
+        .bg-slate-900\/80 {
+            background-color: rgba(15, 20, 31, 0.8) !important;
+        }
+        .bg-slate-950\/90 {
+            background-color: rgba(9, 12, 19, 0.9) !important;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col justify-between select-none bg-tactical-image overflow-x-hidden">
+
+    <!-- Top Navigation Header with Gold Accents -->
+    <header class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-md border-b border-amber-600/40 shadow-xl overflow-hidden relative min-h-[52px]">
+        <!-- Full-bleed background image of "23 ОРБ" with tactical map grid backdrop -->
+        <div class="absolute inset-0 w-full h-full pointer-events-none opacity-30 brightness-50 z-0 overflow-hidden flex items-center justify-center">
+            <svg class="w-full h-full min-w-[340px] object-cover" viewBox="0 0 500 80" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="mapBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#14171f"/>
+                        <stop offset="50%" stop-color="#090b10"/>
+                        <stop offset="100%" stop-color="#181c26"/>
+                    </linearGradient>
+                    <linearGradient id="goldTextGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#fef08a"/>
+                        <stop offset="35%" stop-color="#d4af37"/>
+                        <stop offset="70%" stop-color="#b8860b"/>
+                        <stop offset="100%" stop-color="#785a14"/>
+                    </linearGradient>
+                    <pattern id="gridPattern" width="20" height="20" patternUnits="userSpaceOnUse">
+                        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#2a3245" stroke-width="0.5" stroke-opacity="0.5"/>
+                        <circle cx="10" cy="10" r="0.8" fill="#d4af37" opacity="0.3"/>
+                    </pattern>
+                </defs>
+                
+                <!-- Tactical Map Background Grid -->
+                <rect width="500" height="80" fill="url(#mapBg)"/>
+                <rect width="500" height="80" fill="url(#gridPattern)"/>
+                
+                <!-- Map Contour lines -->
+                <path d="M -10,30 Q 80,10 180,40 T 380,20 T 520,50" fill="none" stroke="#334155" stroke-width="1" opacity="0.6" stroke-dasharray="4,2"/>
+                <path d="M -10,60 Q 120,40 220,65 T 420,30 T 520,70" fill="none" stroke="#334155" stroke-width="1" opacity="0.4"/>
+                
+                <!-- Top Left Bracket Decoration -->
+                <path d="M 45,18 L 105,18 M 45,18 L 45,34" fill="none" stroke="#d4af37" stroke-width="2.5" stroke-linecap="square"/>
+                
+                <!-- 23 ОРБ Stylized Gold Font Banner -->
+                <g filter="drop-shadow(0px 2px 4px rgba(0,0,0,0.9))">
+                    <!-- Text Shadow for extra depth -->
+                    <text x="250" y="55" font-family="'Inter', 'Georgia', sans-serif" font-weight="900" font-size="44" fill="#000000" text-anchor="middle" letter-spacing="6" opacity="0.8">23 ОРБ</text>
+                    <!-- Main Text with Gold Gradient -->
+                    <text x="250" y="53" font-family="'Inter', 'Georgia', sans-serif" font-weight="900" font-size="44" fill="url(#goldTextGrad)" stroke="#523e0c" stroke-width="1" text-anchor="middle" letter-spacing="6">23 ОРБ</text>
+                </g>
+                
+                <!-- Bottom Gold Underline -->
+                <line x1="60" y1="65" x2="440" y2="65" stroke="url(#goldTextGrad)" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        <div class="max-w-md mx-auto px-4 py-2.5 flex justify-between items-center relative z-10">
+            <!-- Header title container -->
+            <div class="flex items-center gap-2 relative py-1 flex-1 min-w-0 mr-2">
+                <i class="fa-solid fa-chart-line text-amber-400 text-xl relative z-10 flex-shrink-0 drop-shadow"></i>
+                <div class="relative z-10 min-w-0">
+                    <button onclick="app.switchTab('stats')" class="text-left font-extrabold text-sm tracking-tight text-white leading-tight hover:text-amber-400 transition flex items-center gap-1 active:scale-95 drop-shadow">
+                        <span>Статистика</span>
+                        <i class="fa-solid fa-chevron-right text-[10px] text-amber-400"></i>
+                    </button>
+                    <span id="headerFullName" class="text-[11px] font-semibold text-amber-300 block leading-tight hidden drop-shadow"></span>
+                </div>
+            </div>
+            
+            <button onclick="app.openSettingsModal()" class="px-3 py-2 rounded-xl bg-slate-900/90 border border-amber-500/50 text-slate-200 hover:text-amber-400 hover:border-amber-400 transition active:scale-95 flex items-center gap-1.5 text-xs font-semibold shadow-lg flex-shrink-0 relative z-10 backdrop-blur-sm">
+                <i id="syncIcon" class="fa-solid fa-cloud text-sm text-slate-500"></i>
+                <i class="fa-solid fa-gear text-sm text-amber-400"></i>
+                <span>Налаштування</span>
+            </button>
+        </div>
+
+        <!-- 3 Tabs Header with Gold Active Highlight -->
+        <nav class="max-w-md mx-auto flex text-center text-xs border-t border-slate-800/80 font-medium relative z-10 bg-slate-950/80">
+            <button onclick="app.switchTab('summary')" id="tab-summary" class="flex-1 py-3 text-slate-400 transition hover:text-white tab-active flex items-center justify-center gap-1.5 active:bg-slate-800/40">
+                <i class="fa-solid fa-calculator text-sm"></i>
+                <span id="tabSummaryTitle">ЗП за...</span>
+            </button>
+            <button onclick="app.switchTab('khati')" id="tab-khati" class="flex-1 py-3 text-slate-400 transition hover:text-white flex items-center justify-center gap-1.5 active:bg-slate-800/40">
+                <i class="fa-solid fa-house-chimney text-sm"></i>
+                <span>Дні на хаті</span>
+            </button>
+            <button onclick="app.switchTab('combat')" id="tab-combat" class="flex-1 py-3 text-slate-400 transition hover:text-white flex items-center justify-center gap-1.5 active:bg-slate-800/40">
+                <i class="fa-solid fa-person-rifle text-sm"></i>
+                <span>Днів на бойових</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-md mx-auto w-full px-3.5 py-3.5 flex-grow space-y-3.5 pb-8">
+            
+        <!-- TAB 1: SUMMARY PAGE -->
+        <div id="page-summary" class="space-y-3.5">
+            <!-- Month selector header -->
+            <div class="relative overflow-hidden flex items-center justify-between bg-slate-900/80 backdrop-blur px-4 py-2.5 rounded-xl border border-amber-500/30 shadow-md min-h-[56px]">
+                <button onclick="app.changeMonth(-1)" class="relative z-10 p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition active:scale-90">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <button onclick="app.openMonthPickerModal()" class="relative z-10 text-center group hover:opacity-95 transition cursor-pointer px-3 py-1 rounded-xl hover:bg-slate-800/60 active:scale-95">
+                    <span class="text-base font-bold text-white flex items-center justify-center gap-1.5">
+                        <span id="summaryMonthLabel">Листопад 2026</span>
+                        <i class="fa-solid fa-calendar-days text-amber-400 text-xs"></i>
+                    </span>
+                    <span class="text-[10px] text-slate-400 group-hover:text-amber-400 transition">Норма: <span id="daysInMonthLabel">30</span> днів (натисніть для вибору)</span>
+                </button>
+                <button onclick="app.changeMonth(1)" class="relative z-10 p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition active:scale-90">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <!-- Detailed Breakdown List -->
+            <div class="bg-slate-900/80 backdrop-blur border border-amber-500/20 rounded-2xl p-4 shadow-md space-y-3">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-amber-400"></i> Деталізація виплат
+                </h3>
+
+                <div class="space-y-2.5 pt-1">
+                    <!-- 1. Base Salary -->
+                    <div class="flex justify-between items-center p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+                        <div>
+                            <span class="text-xs font-bold text-slate-200 block">1. Базова винагорода</span>
+                            <span class="text-[10px] text-slate-400">Фіксована ставка (з налаштувань)</span>
+                        </div>
+                        <span id="summaryBaseAmount" class="text-sm font-black text-white">20 000 грн</span>
+                    </div>
+
+                    <!-- 2. Khati (+30k) -->
+                    <div class="flex justify-between items-center p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/60">
+                        <div>
+                            <span class="text-xs font-bold text-emerald-400 block">2. Дні на хаті (+30 тис.)</span>
+                            <span class="text-[10px] text-emerald-300/70">Виділено: <strong id="summaryKhatiDays" class="text-emerald-300">0 дн.</strong></span>
+                        </div>
+                        <span id="summaryKhatiAmount" class="text-sm font-black text-emerald-400">0 грн</span>
+                    </div>
+
+                    <!-- 3. Combat (+100k) -->
+                    <div class="flex justify-between items-center p-3 rounded-xl bg-amber-950/40 border border-amber-800/60">
+                        <div>
+                            <span class="text-xs font-bold text-amber-400 block">3. Дні на бойових (+100 тис.)</span>
+                            <span class="text-[10px] text-amber-300/70">Виділено: <strong id="summaryCombatDays" class="text-amber-300">0 дн.</strong></span>
+                        </div>
+                        <span id="summaryCombatAmount" class="text-sm font-black text-amber-400">0 грн</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOTAL SUMMARY BIG CARD WITH GOLD BORDER -->
+            <div class="bg-slate-950/90 backdrop-blur text-white border-2 border-amber-500 rounded-2xl p-5 shadow-2xl space-y-3">
+                <h3 class="text-xs font-extrabold tracking-widest text-amber-400 uppercase text-center border-b border-slate-800 pb-2">
+                    Всього до виплати
+                </h3>
+
+                <div class="space-y-2 text-sm pt-1">
+                    <!-- 1. PREMIYA -->
+                    <div class="flex justify-between items-center text-slate-300">
+                        <span class="font-medium text-xs">ПРЕМІЯ (Хата + Бойові):</span>
+                        <span id="summaryBonusAmount" class="font-bold text-white text-sm">0 грн</span>
+                    </div>
+
+                    <!-- 2. TOTAL (VSYOHO) -->
+                    <div class="flex justify-between items-center pt-2 border-t border-slate-800">
+                        <span class="font-black text-sm text-white">ВСЬОГО:</span>
+                        <span id="summaryTotal" class="text-xl font-black text-white tracking-tight">
+                            20 000 грн
+                        </span>
+                    </div>
+
+                    <!-- 3. NA OBSHCHAK -->
+                    <div class="flex justify-between items-center text-slate-300 pt-1">
+                        <span class="font-medium text-xs">На общак (<span id="obshchakPercentLabel">10</span>%):</span>
+                        <div class="flex items-center gap-2">
+                            <span id="summaryObshchakAmount" class="font-bold text-red-400 text-xs">-2 000 грн</span>
+                            <button onclick="app.copyObshchakAmount()" title="Скопіювати суму" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition active:scale-95 text-xs">
+                                <i class="fa-solid fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4. NA RUKY -->
+                    <div class="flex justify-between items-center pt-3 border-t-2 border-amber-500 bg-slate-950 -mx-5 px-5 py-3 rounded-b-xl">
+                        <span class="font-black text-base text-amber-400 uppercase tracking-tight">НА РУКИ:</span>
+                        <span id="summaryNaRukyAmount" class="text-3xl font-black text-amber-400 tracking-tight">
+                            18 000 грн
+                        </span>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-center">
+                    <button onclick="app.copySummary()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs flex items-center gap-2 transition active:scale-95 shadow-lg">
+                        <i class="fa-solid fa-copy"></i> Скопіювати розрахунок
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TAB 2: KHATI CALENDAR PAGE -->
+        <div id="page-khati" class="space-y-4 hidden">
+            <div class="bg-slate-900/80 backdrop-blur border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-emerald-400 flex items-center gap-2">
+                            <i class="fa-solid fa-house-chimney"></i> Дні на хаті (+30 000 грн/міс)
+                        </h2>
+                        <p class="text-[10px] text-slate-400">Клацайте дні для виділення</p>
+                    </div>
+                    <button onclick="app.toggleAllDays('khati')" id="selectAllKhatiBtn" class="text-xs text-emerald-400 font-semibold px-2.5 py-1 rounded-lg bg-emerald-950/60 border border-emerald-800">
+                        Виділити всі
+                    </button>
+                </div>
+
+                <!-- Month Navigator -->
+                <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800 text-xs font-medium">
+                    <button onclick="app.changeMonth(-1)" class="p-1 text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <span id="khatiMonthLabel" class="text-white font-bold">Листопад 2026</span>
+                    <button onclick="app.changeMonth(1)" class="p-1 text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- Days Header -->
+                <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-500 uppercase">
+                    <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Нд</div>
+                </div>
+
+                <!-- Calendar Grid -->
+                <div id="calendarGridKhati" class="grid grid-cols-7 gap-1.5">
+                    <!-- Dynamic Days -->
+                </div>
+
+                <!-- Days Counter Result Footer -->
+                <div class="pt-3 border-t border-slate-800 flex items-center justify-between bg-slate-950/60 p-3 rounded-xl">
+                    <span class="text-xs text-slate-300 font-medium">Кількість днів на хаті:</span>
+                    <span id="countKhatiDays" class="text-base font-black text-emerald-400">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: COMBAT CALENDAR PAGE -->
+        <div id="page-combat" class="space-y-4 hidden">
+            <div class="bg-slate-900/80 backdrop-blur border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+                            <i class="fa-solid fa-person-rifle"></i> Дні на бойових (+100 000 грн/міс)
+                        </h2>
+                        <p class="text-[10px] text-slate-400">Клацайте дні для виділення</p>
+                    </div>
+                    <button onclick="app.toggleAllDays('combat')" id="selectAllCombatBtn" class="text-xs text-amber-400 font-semibold px-2.5 py-1 rounded-lg bg-amber-950/60 border border-amber-800">
+                        Виділити всі
+                    </button>
+                </div>
+
+                <!-- Month Navigator -->
+                <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800 text-xs font-medium">
+                    <button onclick="app.changeMonth(-1)" class="p-1 text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <span id="combatMonthLabel" class="text-white font-bold">Листопад 2026</span>
+                    <button onclick="app.changeMonth(1)" class="p-1 text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- Days Header -->
+                <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-500 uppercase">
+                    <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Нд</div>
+                </div>
+
+                <!-- Calendar Grid -->
+                <div id="calendarGridCombat" class="grid grid-cols-7 gap-1.5">
+                    <!-- Dynamic Days -->
+                </div>
+
+                <!-- Days Counter Result Footer -->
+                <div class="pt-3 border-t border-slate-800 flex items-center justify-between bg-slate-950/60 p-3 rounded-xl">
+                    <span class="text-xs text-slate-300 font-medium">Кількість бойових днів:</span>
+                    <span id="countCombatDays" class="text-base font-black text-amber-400">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: STATISTICS PAGE -->
+        <div id="page-stats" class="space-y-4 hidden">
+            <div class="bg-slate-900/80 backdrop-blur border border-amber-500/20 rounded-2xl p-4 shadow-md space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-column"></i> Помісячна статистика виплат
+                        </h2>
+                        <p class="text-[10px] text-slate-400">Графи "Всього" та "На руки" за кожен місяць</p>
+                    </div>
+                    <div class="flex items-center gap-2 bg-slate-950/70 px-2 py-1 rounded-xl border border-slate-800 text-xs">
+                        <button onclick="app.changeStatsYear(-1)" class="text-slate-400 hover:text-white px-1"><i class="fa-solid fa-chevron-left"></i></button>
+                        <span id="statsYearLabel" class="font-black text-white">2026</span>
+                        <button onclick="app.changeStatsYear(1)" class="text-slate-400 hover:text-white px-1"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- Monthly Bars & Rows starting from current month going downwards -->
+                <div id="statsMonthlyList" class="space-y-3 pt-1">
+                    <!-- Dynamic Monthly Statistics Cards -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settingsModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-amber-500/40 w-full max-w-xs rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-amber-400"></i> Налаштування
+                </h3>
+                <button onclick="app.closeSettingsModal()" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Прізвище, Ім'я, По батькові (ПІБ):</label>
+                    <input type="text" id="fullNameInput" placeholder="напр., Петренко Іван Сергійович" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Базова винагорода (грн):</label>
+                    <input type="number" id="baseSalaryInput" value="20000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Відсоток на общак (%):</label>
+                    <input type="number" id="obshchakPercentInput" value="10" step="0.5" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Код підрозділу (видає командир):</label>
+                <input type="password" id="syncCodeInput" autocomplete="off" placeholder="код доступу" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+            </div>
+
+            <div id="syncStatus" class="text-[11px] text-slate-400 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 flex items-center gap-2">
+                <i class="fa-solid fa-cloud"></i><span>Синхронізація…</span>
+            </div>
+
+            <div class="flex gap-2 pt-2 border-t border-slate-800">
+                <button onclick="app.closeSettingsModal()" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700">
+                    Скасувати
+                </button>
+                <button onclick="app.saveSettings()" class="flex-1 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-500 shadow">
+                    Зберегти
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MONTH & YEAR PICKER MODAL -->
+    <div id="monthPickerModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-amber-500/40 w-full max-w-xs rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-days text-amber-400"></i> Вибір місяця та року
+                </h3>
+                <button onclick="app.closeMonthPickerModal()" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <!-- Year selection header -->
+            <div class="flex justify-between items-center bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+                <button onclick="app.changePickerYear(-1)" class="p-2 rounded-lg text-slate-300 hover:bg-slate-800 active:scale-90">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <span id="pickerYearLabel" class="text-base font-black text-white tracking-wide">2026</span>
+                <button onclick="app.changePickerYear(1)" class="p-2 rounded-lg text-slate-300 hover:bg-slate-800 active:scale-90">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <!-- Grid of 12 Months -->
+            <div id="monthGridContainer" class="grid grid-cols-3 gap-2 pt-1">
+                <!-- Dynamic Month Buttons -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-2xl transition-all duration-300 opacity-0 pointer-events-none border border-amber-500/40">
+        <span id="toastMsg">Скопійовано!</span>
+    </div>
+
+    <!-- Application Script Logic -->
+    <script>
+        class MilitarySalaryApp {
+            constructor() {
+                this.currentDate = new Date();
+                this.pickerYear = this.currentDate.getFullYear();
+                this.statsYear = this.currentDate.getFullYear();
+                this.activeTab = 'summary';
+                
+                // User full name & Base settings
+                this.fullName = localStorage.getItem('mil_full_name') || '';
+                this.baseSalary = parseFloat(localStorage.getItem('mil_base_salary')) || 20000;
+                
+                const savedObshchak = localStorage.getItem('mil_obshchak_percent');
+                this.obshchakPercent = (savedObshchak !== null && !isNaN(parseFloat(savedObshchak))) 
+                    ? parseFloat(savedObshchak) 
+                    : 10;
+                
+                // Days data stores format: { 'YYYY-MM': [days_array] }
+                this.khatiData = JSON.parse(localStorage.getItem('mil_khati_days')) || {};
+                this.combatData = JSON.parse(localStorage.getItem('mil_combat_days')) || {};
+
+                this.monthNames = [
+                    'Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень',
+                    'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'
+                ];
+
+                this.init();
+            }
+
+            init() {
+                document.getElementById('fullNameInput').value = this.fullName;
+                document.getElementById('baseSalaryInput').value = this.baseSalary;
+                document.getElementById('obshchakPercentInput').value = this.obshchakPercent;
+                this.initSync();
+                this.updateUI();
+            }
+
+            // ---------- СИНХРОНІЗАЦІЯ З FIREBASE ----------
+            initSync() {
+                this.syncId = localStorage.getItem('mil_sync_id');
+                if (!this.syncId) {
+                    this.syncId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id' + Date.now() + Math.random().toString(36).slice(2);
+                    localStorage.setItem('mil_sync_id', this.syncId);
+                }
+                this.syncCode = localStorage.getItem('mil_sync_code') || '';
+                this.db = null;
+                this.lastSync = '';
+                const c = window.FIREBASE_CONFIG;
+                if (window.firebase && c && !/PASTE/.test(c.apiKey || 'PASTE')) {
+                    try {
+                        firebase.initializeApp(c);
+                        this.db = firebase.firestore();
+                        this.authReady = firebase.auth().signInAnonymously().then(c => c.user);
+                        this.authReady.catch(e => { console.error(e); this.setSyncState('err', e.code); });
+                    } catch (e) { console.error(e); }
+                }
+                this.setSyncState(this.db ? 'idle' : 'off');
+                window.addEventListener('online', () => { this.lastSync = ''; this.scheduleSync(); });
+            }
+
+            effectiveDays(type, key) {
+                const ds = type === 'khati' ? this.khatiData : this.combatData;
+                if (ds[key] !== undefined) return [...ds[key]].sort((a, b) => a - b);
+                if (type === 'khati') {
+                    const [y, m] = key.split('-').map(Number);
+                    const n = new Date(y, m, 0).getDate();
+                    const cb = this.combatData[key] || [];
+                    return Array.from({ length: n }, (_, i) => i + 1).filter(d => !cb.includes(d));
+                }
+                return [];
+            }
+
+            buildSyncPayload() {
+                const now = new Date();
+                const nowKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                const keys = new Set([...Object.keys(this.khatiData), ...Object.keys(this.combatData), nowKey]);
+                const khati = {}, combat = {};
+                keys.forEach(k => {
+                    khati[k] = this.effectiveDays('khati', k);
+                    combat[k] = this.effectiveDays('combat', k);
+                });
+                return {
+                    name: this.fullName.trim(),
+                    baseSalary: Number(this.baseSalary) || 0,
+                    obshchakPercent: Number(this.obshchakPercent) || 0,
+                    code: this.syncCode,
+                    khati, combat
+                };
+            }
+
+            scheduleSync() {
+                if (!this.db) return;
+                if (!this.fullName.trim()) { this.setSyncState('noname'); return; }
+                if (!this.syncCode) { this.setSyncState('nocode'); return; }
+                const payload = this.buildSyncPayload();
+                const str = JSON.stringify(payload);
+                if (str === this.lastSync) return;
+                clearTimeout(this.syncTimer);
+                this.syncTimer = setTimeout(async () => {
+                    this.setSyncState('busy');
+                    try {
+                        const user = await this.authReady;
+                        await this.db.collection('soldiers').doc(this.syncId)
+                            .set({ ...payload, uid: user.uid, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                        this.lastSync = str;
+                        this.setSyncState('ok');
+                    } catch (e) {
+                        console.error(e);
+                        this.setSyncState('err', e.code);
+                    }
+                }, 1200);
+            }
+
+            setSyncState(st, detail) {
+                const map = {
+                    off:    ['fa-cloud-slash', 'text-slate-500', 'Firebase не налаштовано (firebase-config.js)'],
+                    noname: ['fa-cloud', 'text-amber-400', 'Вкажіть ПІБ — без нього синхронізація вимкнена'],
+                    nocode: ['fa-lock', 'text-amber-400', 'Введіть код підрозділу — без нього синхронізація вимкнена'],
+                    idle:   ['fa-cloud', 'text-slate-400', 'Очікування змін'],
+                    busy:   ['fa-cloud-arrow-up', 'text-sky-400', 'Відправлення даних…'],
+                    ok:     ['fa-cloud-arrow-up', 'text-emerald-400', 'Синхронізовано з додатком командира'],
+                    err:    ['fa-cloud-bolt', 'text-red-400', detail === 'permission-denied'
+                                ? 'Доступ заборонено: перевірте код підрозділу'
+                                : 'Помилка синхронізації' + (detail ? ' (' + detail + ')' : '')]
+                };
+                const [ic, col, txt] = map[st];
+                const icon = document.getElementById('syncIcon');
+                if (icon) icon.className = `fa-solid ${ic} text-sm ${col}`;
+                const box = document.getElementById('syncStatus');
+                if (box) box.innerHTML = `<i class="fa-solid ${ic} ${col}"></i><span>${txt}</span>`;
+            }
+
+            getMonthKey() {
+                const year = this.currentDate.getFullYear();
+                const month = String(this.currentDate.getMonth() + 1).padStart(2, '0');
+                return `${year}-${month}`;
+            }
+
+            getSelectedDays(type) {
+                const key = this.getMonthKey();
+                const dataset = type === 'khati' ? this.khatiData : this.combatData;
+                
+                // If data exists for this month, return it
+                if (dataset[key] !== undefined) {
+                    return dataset[key];
+                }
+
+                // Default behavior when no data exists yet for this month:
+                if (type === 'khati') {
+                    // For "Khati", default to ALL days in the month selected
+                    const year = this.currentDate.getFullYear();
+                    const monthIdx = this.currentDate.getMonth();
+                    const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+                    const allDays = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+
+                    // Check if any combat days exist to maintain mutual exclusivity
+                    const combatDays = this.combatData[key] || [];
+                    return allDays.filter(day => !combatDays.includes(day));
+                }
+
+                // For "Combat", default to empty array
+                return [];
+            }
+
+            setSelectedDays(type, daysArray) {
+                const key = this.getMonthKey();
+                if (type === 'khati') {
+                    this.khatiData[key] = daysArray;
+                    localStorage.setItem('mil_khati_days', JSON.stringify(this.khatiData));
+                } else {
+                    this.combatData[key] = daysArray;
+                    localStorage.setItem('mil_combat_days', JSON.stringify(this.combatData));
+                }
+            }
+
+            switchTab(tabName) {
+                this.activeTab = tabName;
+                
+                ['summary', 'khati', 'combat', 'stats'].forEach(t => {
+                    const page = document.getElementById(`page-${t}`);
+                    const tabBtn = document.getElementById(`tab-${t}`);
+                    if (page) {
+                        if (t === tabName) {
+                            page.classList.remove('hidden');
+                        } else {
+                            page.classList.add('hidden');
+                        }
+                    }
+                    if (tabBtn) {
+                        if (t === tabName) {
+                            tabBtn.classList.add('tab-active');
+                        } else {
+                            tabBtn.classList.remove('tab-active');
+                        }
+                    }
+                });
+
+                this.updateUI();
+            }
+
+            changeStatsYear(delta) {
+                this.statsYear += delta;
+                this.renderStats();
+            }
+
+            renderStats() {
+                const yearLabel = document.getElementById('statsYearLabel');
+                const listContainer = document.getElementById('statsMonthlyList');
+                if (yearLabel) yearLabel.innerText = this.statsYear;
+                if (!listContainer) return;
+
+                listContainer.innerHTML = '';
+
+                // Max possible base salary + bonus in a month for responsive chart scaling (approx 150k)
+                const maxScale = 150000;
+
+                // Create array of month indices (0..11) and reverse it so current/latest months appear on top
+                const monthIndices = Array.from({ length: 12 }, (_, i) => i).reverse();
+
+                monthIndices.forEach((idx) => {
+                    const monthName = this.monthNames[idx];
+                    const monthStr = String(idx + 1).padStart(2, '0');
+                    const monthKey = `${this.statsYear}-${monthStr}`;
+                    const daysInMonth = new Date(this.statsYear, idx + 1, 0).getDate();
+
+                    const khatiDays = (this.khatiData[monthKey] || []).length;
+                    const combatDays = (this.combatData[monthKey] || []).length;
+
+                    const khatiAmount = Math.round((30000 / daysInMonth) * khatiDays);
+                    const combatAmount = Math.round((100000 / daysInMonth) * combatDays);
+                    const bonusTotal = khatiAmount + combatAmount;
+                    const grandTotal = Number(this.baseSalary) + bonusTotal;
+
+                    const percent = Number(this.obshchakPercent) || 0;
+                    const rawObshchak = (grandTotal * percent) / 100;
+                    const obshchakAmount = Math.floor(rawObshchak / 100) * 100;
+                    const naRukyAmount = grandTotal - obshchakAmount;
+
+                    // Calculate width percentages for visual bars
+                    const grandPct = Math.min(100, Math.max(8, (grandTotal / maxScale) * 100));
+                    const naRukyPct = Math.min(100, Math.max(8, (naRukyAmount / maxScale) * 100));
+
+                    const card = document.createElement('div');
+                    card.className = 'p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2';
+                    card.innerHTML = `
+                        <div class="flex justify-between items-center text-xs font-bold border-b border-slate-800/60 pb-1.5">
+                            <span class="text-white">${monthName}</span>
+                            <span class="text-[10px] text-slate-400 font-medium">Хата: ${khatiDays}дн | Бойові: ${combatDays}дн</span>
+                        </div>
+                        <div class="space-y-1.5 pt-1">
+                            <!-- Graph 1: ВСЬОГО -->
+                            <div class="space-y-0.5">
+                                <div class="flex justify-between text-[11px]">
+                                    <span class="text-slate-400 font-semibold">Всього:</span>
+                                    <span class="font-bold text-white">${this.formatMoney(grandTotal)} грн</span>
+                                </div>
+                                <div class="w-full bg-slate-800/60 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-slate-400 h-full rounded-full transition-all duration-500" style="width: ${grandPct}%"></div>
+                                </div>
+                            </div>
+                            <!-- Graph 2: НА РУКИ -->
+                            <div class="space-y-0.5">
+                                <div class="flex justify-between text-[11px]">
+                                    <span class="text-amber-400 font-semibold">На руки:</span>
+                                    <span class="font-extrabold text-amber-400">${this.formatMoney(naRukyAmount)} грн</span>
+                                </div>
+                                <div class="w-full bg-slate-800/60 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width: ${naRukyPct}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    listContainer.appendChild(card);
+                });
+            }
+
+            updateUI() {
+                const year = this.currentDate.getFullYear();
+                const monthIdx = this.currentDate.getMonth();
+                const monthName = this.monthNames[monthIdx];
+                const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+
+                // Header Full Name
+                const headerFullName = document.getElementById('headerFullName');
+                if (this.fullName.trim() !== '') {
+                    headerFullName.innerText = this.fullName;
+                    headerFullName.classList.remove('hidden');
+                } else {
+                    headerFullName.classList.add('hidden');
+                }
+
+                // Labels
+                const monthYearStr = `${monthName} ${year}`;
+                document.getElementById('tabSummaryTitle').innerText = `ЗП за ${monthName}`;
+                document.getElementById('summaryMonthLabel').innerText = monthYearStr;
+                document.getElementById('khatiMonthLabel').innerText = monthYearStr;
+                document.getElementById('combatMonthLabel').innerText = monthYearStr;
+                document.getElementById('daysInMonthLabel').innerText = daysInMonth;
+
+                // Render Calendars
+                this.renderCalendar('khati', daysInMonth);
+                this.renderCalendar('combat', daysInMonth);
+
+                // Calculations
+                const khatiDays = this.getSelectedDays('khati');
+                const combatDays = this.getSelectedDays('combat');
+
+                document.getElementById('countKhatiDays').innerText = `${khatiDays.length} дн.`;
+                document.getElementById('countCombatDays').innerText = `${combatDays.length} дн.`;
+
+                // Calculate Amounts: (30000 / daysInMonth) * selectedCount
+                const khatiAmount = Math.round((30000 / daysInMonth) * khatiDays.length);
+                const combatAmount = Math.round((100000 / daysInMonth) * combatDays.length);
+                
+                const bonusTotal = khatiAmount + combatAmount;
+                const grandTotal = Number(this.baseSalary) + bonusTotal;
+                
+                // Calculate Obshchak: 10% ( або налаштований відсоток ) від рядка "ВСЬОГО" з округленням в меншу сторону до 100 грн
+                const percent = Number(this.obshchakPercent) || 0;
+                const rawObshchak = (grandTotal * percent) / 100;
+                const obshchakAmount = Math.floor(rawObshchak / 100) * 100;
+                
+                const naRukyAmount = grandTotal - obshchakAmount;
+
+                // Update Summary Page List
+                document.getElementById('summaryBaseAmount').innerText = `${this.formatMoney(this.baseSalary)} грн`;
+                document.getElementById('summaryKhatiDays').innerText = `${khatiDays.length} дн.`;
+                document.getElementById('summaryKhatiAmount').innerText = `${this.formatMoney(khatiAmount)} грн`;
+                document.getElementById('summaryCombatDays').innerText = `${combatDays.length} дн.`;
+                document.getElementById('summaryCombatAmount').innerText = `${this.formatMoney(combatAmount)} грн`;
+
+                // Update Summary Big Card
+                document.getElementById('summaryBonusAmount').innerText = `${this.formatMoney(bonusTotal)} грн`;
+                document.getElementById('summaryTotal').innerText = `${this.formatMoney(grandTotal)} грн`;
+                document.getElementById('obshchakPercentLabel').innerText = percent;
+                document.getElementById('summaryObshchakAmount').innerText = `-${this.formatMoney(obshchakAmount)} грн`;
+                document.getElementById('summaryNaRukyAmount').innerText = `${this.formatMoney(naRukyAmount)} грн`;
+
+                // Render Statistics if active or update in background
+                this.renderStats();
+                this.scheduleSync();
+            }
+
+            renderCalendar(type, daysInMonth) {
+                const containerId = type === 'khati' ? 'calendarGridKhati' : 'calendarGridCombat';
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                
+                container.innerHTML = '';
+
+                const selectedDays = this.getSelectedDays(type);
+                
+                // Calculate first day of the week padding (1 = Mon, 7 = Sun)
+                const firstDay = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth(), 1).getDay();
+                const paddingDays = firstDay === 0 ? 6 : firstDay - 1;
+
+                for (let i = 0; i < paddingDays; i++) {
+                    const empty = document.createElement('div');
+                    container.appendChild(empty);
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.innerText = day;
+                    // Mobile optimized button dimensions and touch targets (min height 44px)
+                    btn.className = `h-11 sm:h-12 rounded-xl flex items-center justify-center font-bold text-xs sm:text-sm border border-slate-800 transition active:scale-90 bg-slate-950/80 text-slate-200 hover:border-slate-700 day-${type}`;
+
+                    if (selectedDays.includes(day)) {
+                        btn.classList.add('selected');
+                    }
+
+                    btn.onclick = () => this.toggleDay(type, day);
+                    container.appendChild(btn);
+                }
+
+                // Select all button text state update
+                const btnAll = document.getElementById(type === 'khati' ? 'selectAllKhatiBtn' : 'selectAllCombatBtn');
+                if (btnAll) {
+                    btnAll.innerText = selectedDays.length === daysInMonth ? 'Скасувати всі' : 'Виділити всі';
+                }
+            }
+
+            toggleDay(type, day) {
+                let selectedDays = [...this.getSelectedDays(type)];
+                const otherType = type === 'khati' ? 'combat' : 'khati';
+                let otherSelectedDays = [...this.getSelectedDays(otherType)];
+
+                if (selectedDays.includes(day)) {
+                    // Deselect if already selected in current type
+                    selectedDays = selectedDays.filter(d => d !== day);
+                } else {
+                    // Select day in current type
+                    selectedDays.push(day);
+                    // Automatically remove day from the other calendar if present
+                    if (otherSelectedDays.includes(day)) {
+                        otherSelectedDays = otherSelectedDays.filter(d => d !== day);
+                        this.setSelectedDays(otherType, otherSelectedDays);
+                    }
+                }
+
+                this.setSelectedDays(type, selectedDays);
+                this.updateUI();
+            }
+
+            toggleAllDays(type) {
+                const year = this.currentDate.getFullYear();
+                const monthIdx = this.currentDate.getMonth();
+                const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+                const currentSelected = this.getSelectedDays(type);
+                const otherType = type === 'khati' ? 'combat' : 'khati';
+
+                if (currentSelected.length === daysInMonth) {
+                    this.setSelectedDays(type, []);
+                } else {
+                    const allDays = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+                    this.setSelectedDays(type, allDays);
+                    // Clear all days in the other calendar to prevent duplicates
+                    this.setSelectedDays(otherType, []);
+                }
+                this.updateUI();
+            }
+
+            openSettingsModal() {
+                document.getElementById('fullNameInput').value = this.fullName;
+                document.getElementById('baseSalaryInput').value = this.baseSalary;
+                document.getElementById('obshchakPercentInput').value = this.obshchakPercent;
+                document.getElementById('syncCodeInput').value = this.syncCode || '';
+                document.getElementById('settingsModal').classList.remove('hidden');
+            }
+
+            closeSettingsModal() {
+                document.getElementById('settingsModal').classList.add('hidden');
+            }
+
+            openMonthPickerModal() {
+                this.pickerYear = this.currentDate.getFullYear();
+                this.renderMonthPicker();
+                document.getElementById('monthPickerModal').classList.remove('hidden');
+            }
+
+            closeMonthPickerModal() {
+                document.getElementById('monthPickerModal').classList.add('hidden');
+            }
+
+            changePickerYear(delta) {
+                this.pickerYear += delta;
+                this.renderMonthPicker();
+            }
+
+            renderMonthPicker() {
+                document.getElementById('pickerYearLabel').innerText = this.pickerYear;
+                const container = document.getElementById('monthGridContainer');
+                if (!container) return;
+
+                container.innerHTML = '';
+                const currentMonthIdx = this.currentDate.getMonth();
+                const currentYear = this.currentDate.getFullYear();
+
+                this.monthNames.forEach((monthName, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.innerText = monthName;
+
+                    const isCurrent = (idx === currentMonthIdx && this.pickerYear === currentYear);
+
+                    btn.className = `py-2.5 px-2 rounded-xl text-xs font-bold transition active:scale-95 border ${
+                        isCurrent 
+                        ? 'bg-amber-600 border-amber-400 text-white shadow-lg' 
+                        : 'bg-slate-950/80 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white'
+                    }`;
+
+                    btn.onclick = () => {
+                        this.currentDate.setFullYear(this.pickerYear);
+                        this.currentDate.setMonth(idx);
+                        this.closeMonthPickerModal();
+                        this.updateUI();
+                    };
+
+                    container.appendChild(btn);
+                });
+            }
+
+            saveSettings() {
+                const newName = document.getElementById('fullNameInput').value.trim();
+                const newBase = parseFloat(document.getElementById('baseSalaryInput').value) || 0;
+                const newObshchak = parseFloat(document.getElementById('obshchakPercentInput').value) || 0;
+
+                this.syncCode = document.getElementById('syncCodeInput').value.trim();
+                localStorage.setItem('mil_sync_code', this.syncCode);
+                this.fullName = newName;
+                this.baseSalary = newBase;
+                this.obshchakPercent = newObshchak;
+
+                localStorage.setItem('mil_full_name', newName);
+                localStorage.setItem('mil_base_salary', newBase);
+                localStorage.setItem('mil_obshchak_percent', newObshchak);
+
+                this.closeSettingsModal();
+                this.updateUI();
+                this.showToast('Налаштування збережено!');
+            }
+
+            changeMonth(delta) {
+                this.currentDate.setMonth(this.currentDate.getMonth() + delta);
+                this.updateUI();
+            }
+
+            copyObshchakAmount() {
+                const year = this.currentDate.getFullYear();
+                const monthIdx = this.currentDate.getMonth();
+                const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+
+                const khatiDays = this.getSelectedDays('khati');
+                const combatDays = this.getSelectedDays('combat');
+
+                const khatiAmount = Math.round((30000 / daysInMonth) * khatiDays.length);
+                const combatAmount = Math.round((100000 / daysInMonth) * combatDays.length);
+                const bonusTotal = khatiAmount + combatAmount;
+                const grandTotal = Number(this.baseSalary) + bonusTotal;
+
+                const percent = Number(this.obshchakPercent) || 0;
+                const rawObshchak = (grandTotal * percent) / 100;
+                const obshchakAmount = Math.floor(rawObshchak / 100) * 100;
+
+                this.copyToClipboard(obshchakAmount.toString());
+                this.showToast('Суму "На общак" скопійовано!');
+            }
+
+            copySummary() {
+                const monthName = this.monthNames[this.currentDate.getMonth()];
+                const year = this.currentDate.getFullYear();
+                const daysInMonth = new Date(year, this.currentDate.getMonth() + 1, 0).getDate();
+
+                const khatiDays = this.getSelectedDays('khati').length;
+                const combatDays = this.getSelectedDays('combat').length;
+
+                const khatiAmount = Math.round((30000 / daysInMonth) * khatiDays);
+                const combatAmount = Math.round((100000 / daysInMonth) * combatDays);
+                const bonusTotal = khatiAmount + combatAmount;
+                const grandTotal = Number(this.baseSalary) + bonusTotal;
+
+                const percent = Number(this.obshchakPercent) || 0;
+                const rawObshchak = (grandTotal * percent) / 100;
+                const obshchakAmount = Math.floor(rawObshchak / 100) * 100;
+                const naRukyAmount = grandTotal - obshchakAmount;
+
+                const nameHeader = this.fullName ? `Військовослужбовець: ${this.fullName}\n` : '';
+
+                const text = `💰 РОЗРАХУНОК ЗП (${monthName.toUpperCase()} ${year})\n` +
+                    nameHeader +
+                    `-----------------------------------\n` +
+                    `1. Базова винагорода: ${this.formatMoney(this.baseSalary)} грн\n` +
+                    `2. Дні на хаті (${khatiDays} дн.): ${this.formatMoney(khatiAmount)} грн\n` +
+                    `3. Дні на бойових (${combatDays} дн.): ${this.formatMoney(combatAmount)} грн\n` +
+                    `-----------------------------------\n` +
+                    `ПРЕМІЯ: ${this.formatMoney(bonusTotal)} грн\n` +
+                    `ВСЬОГО: ${this.formatMoney(grandTotal)} грн\n` +
+                    `На общак (${percent}%): ${this.formatMoney(obshchakAmount)} грн\n` +
+                    `-----------------------------------\n` +
+                    `НА РУКИ: ${this.formatMoney(naRukyAmount)} грн`;
+
+                this.copyToClipboard(text);
+                this.showToast('Повний розрахунок скопійовано!');
+            }
+
+            copyToClipboard(text) {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-999999px";
+                textArea.style.top = "-999999px";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                } catch (err) {
+                    console.error('Copy failed:', err);
+                }
+                document.body.removeChild(textArea);
+            }
+
+            showToast(msg) {
+                const toast = document.getElementById('toast');
+                const toastMsg = document.getElementById('toastMsg');
+                if (!toast || !toastMsg) return;
+                
+                toastMsg.innerText = msg;
+                toast.classList.remove('opacity-0', 'pointer-events-none');
+                
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'pointer-events-none');
+                }, 2200);
+            }
+
+            formatMoney(amount) {
+                const num = Number(amount) || 0;
+                return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+            }
+        }
+
+        // Initialize application immediately and bind to global window object
+        window.app = new MilitarySalaryApp();
+    </script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
