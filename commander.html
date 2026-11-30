@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Додаток обліку</title>
+<link rel="manifest" href="manifest-commander.json">
+<meta name="theme-color" content="#0b0d13">
+<meta name="apple-mobile-web-app-title" content="Облік"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="icons/icon-commander-64.png">
+<link rel="apple-touch-icon" href="icons/icon-commander-180.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+:root{--fs:12px;--H:calc(var(--fs)*2.2);--c1w:calc(var(--fs)*8);--c2w:calc(var(--fs)*6.5);
+--bg:#080a0f;--card:#131722;--bd:#2a3245;--tx:#f1f5f9;--mut:#94a3b8;--hd:#0d1019;--cl:#0f131d;--we:#1a1f2e;--we2:#262d42;--ft:#101626;--btn:#1c2232;--inp:#0b0d13;--ln:#1e2536;--gold:#d4af37;--lsk:#93c5fd;--lkh:#86efac;--lcb:#fdba74;--rowline:#3a4560;
+--kh:#16a34a;--cb:#ea580c;--sk:#3b82f6}
+[data-theme=light]{--bg:#eef2f7;--card:#fff;--bd:#cbd5e1;--tx:#0f172a;--mut:#64748b;--hd:#e2e8f0;--cl:#f1f5f9;--we:#eef1f6;--we2:#d5dce8;--ft:#e2e8f0;--btn:#e5e9f0;--inp:#fff;--ln:#dde3ec;--gold:#92650a;--lsk:#1d4ed8;--lkh:#15803d;--lcb:#c2410c;--rowline:#94a3b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:var(--fs)/1.2 Inter,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--hd);border-bottom:1px solid #d4af3766}
+h1{font-size:1.15em;margin:0;color:var(--gold)}
+.mut{color:var(--mut)} small{font-size:.75em;color:var(--mut);display:block}
+button,input{font:inherit}
+button{background:var(--btn);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;cursor:pointer}
+button.on,button.pri{background:#d4af37;color:#111;border-color:#d4af37;font-weight:700}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+select,input[type=number],input[type=email],input[type=password]{background:var(--inp);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px}
+input[type=number]{width:60px}
+select{background:var(--inp);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;font:inherit}
+#banner{display:none;margin:8px;padding:10px;border:1px solid #ef4444;border-radius:8px;background:#ef444422}
+#wrap{overflow:auto;max-height:calc(100dvh - 100px);margin:6px}
+table{border-collapse:separate;border-spacing:0;background:var(--card)}
+th,td{height:var(--H);min-width:calc(var(--fs)*2.2);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);text-align:center;padding:0 2px;white-space:nowrap}
+thead th{position:sticky;top:0;z-index:5;background:var(--hd);font-size:.92em;line-height:1.05}
+thead th small{margin:0}
+.we{background:var(--we)}
+thead th.we{background:var(--we2)}
+.c1{position:sticky;left:0;z-index:4;background:var(--cl);width:var(--c1w);min-width:var(--c1w);max-width:var(--c1w);text-align:left;overflow:hidden;text-overflow:ellipsis;padding:0 5px}
+.c2{position:sticky;left:var(--c1w);z-index:4;background:var(--cl);width:var(--c2w);min-width:var(--c2w);max-width:var(--c2w);text-align:left;font-size:.85em;padding:0 4px;border-right:2px solid var(--bd)}
+thead .c1,thead .c2{z-index:7}
+.nm{white-space:normal;cursor:pointer;font-weight:700;vertical-align:middle}
+.nm small{font-weight:400}
+tr.first td{border-top:2px solid var(--rowline)}
+.ed{cursor:pointer}
+td.d.on.sick{background:var(--sk)} td.d.on.kh{background:var(--kh)} td.d.on.cb{background:var(--cb)}
+td.d.ro.on{opacity:.55;background-image:repeating-linear-gradient(45deg,transparent 0 4px,#0004 4px 8px)}
+td.mis{box-shadow:inset 0 0 0 2px #f43f5e}
+.lb.sick{color:var(--lsk)}.lb.kh{color:var(--lkh)}.lb.cb{color:var(--lcb)}
+.sm,.ob{min-width:calc(var(--fs)*4.5);font-weight:700;padding:0 5px}
+.ob{min-width:calc(var(--fs)*7);background:var(--cl)}
+.ob small{display:block}
+.df{display:inline;margin-left:3px;font-weight:700}.df.p{color:#d97706}.df.z{color:#16a34a}
+tfoot td{position:sticky;z-index:6;background:var(--ft);font-weight:700}
+tfoot td.c1{z-index:8}
+tfoot .z{color:var(--mut);font-weight:400}
+.stat{width:100%}
+.stat th,.stat td{padding:0 8px;min-width:70px}
+.stat thead th{white-space:normal;height:calc(var(--H)*1.5)}
+.stat tr.tot td{background:var(--ft);font-weight:800;color:var(--gold)}
+.md{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
+.md.hidden{display:none}
+.box{background:var(--card);border:1px solid #d4af3766;border-radius:14px;padding:14px;max-width:360px;width:100%;display:grid;gap:10px}
+.box h3{margin:0;font-size:1.2em}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button.sel{outline:2px solid #d4af37}
+.seg .sick{background:#1e3a8a;color:#fff}.seg .kh{background:#14532d;color:#fff}.seg .cb{background:#7c2d12;color:#fff}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.foot{padding:4px 10px 12px;color:var(--mut)}
+.foot a{color:var(--gold);cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Додаток обліку</h1><span class="mut" id="status">Підключення…</span></div>
+  <div class="bar" id="monthBar">
+    <button id="prev">‹</button><select id="ymM"></select><select id="ymY"></select><button id="next">›</button>
+  </div>
+  <div class="bar" id="yearBar" style="display:none">
+    <button id="yprev">‹</button><b id="yl"></b><button id="ynext">›</button>
+  </div>
+  <div class="bar">
+    <button id="cmpBtn">Порівняння</button>
+    <button id="viewBtn">Статистика</button>
+    <button id="xlsBtn">В Excel</button>
+    <button id="bkBtn">Архів</button>
+    <button id="fsm" title="Менший шрифт">A−</button><button id="fsp" title="Більший шрифт">A+</button>
+    <button id="thm" title="Світла/темна тема">☀</button>
+    <button id="logout" style="display:none" title="Вийти">Вийти</button>
+  </div>
+</header>
+<div id="banner"></div>
+<div id="wrap"></div>
+<div class="foot" id="foot"></div>
+
+<div id="md" class="md hidden"><div class="box">
+  <h3 id="mdName"></h3>
+  <div class="mut" id="mdInfo"></div>
+  <div class="seg" id="mdType">
+    <button data-v="sick" class="sick sel">Лік./відпустка</button><button data-v="khati" class="kh">На хаті</button>
+    <button data-v="combat" class="cb">На бойових</button><button data-v="clear">Очистити</button>
+  </div>
+  <div>З <input id="mdFrom" type="number" min="1" value="1"> по <input id="mdTo" type="number" min="1"> число</div>
+  <div class="acts"><button class="pri" id="mdApply">Застосувати</button><button id="mdHide"></button><button id="mdClose">Закрити</button></div>
+</div></div>
+
+<div id="bk" class="md hidden"><div class="box">
+  <h3>Архів даних</h3>
+  <div class="mut">Архів містить усіх бійців і всі відмітки командира за всі місяці. Зберігайте файл у надійному місці.</div>
+  <div class="mut" id="bkLast"></div>
+  <button class="pri" id="bkSave">Зберегти архів (файл .json)</button>
+  <button id="bkLoad">Відновити відмітки з архіву…</button>
+  <div class="mut" style="font-size:.85em">Відновлюються відмітки командира (лікарняні, хата, бойові). Дані бійців не перезаписуються — вони самі синхронізуються з їхніх додатків.</div>
+  <input type="file" id="bkFile" accept=".json,application/json" hidden>
+  <button id="bkClose">Закрити</button>
+</div></div>
+
+<div id="login" class="md"><div class="box">
+  <h3>Вхід для командира</h3>
+  <input id="lEmail" type="email" placeholder="Email" autocomplete="username">
+  <input id="lPass" type="password" placeholder="Пароль" autocomplete="current-password">
+  <div id="lErr" style="color:#f87171;min-height:14px"></div>
+  <button class="pri" id="loginBtn">Увійти</button>
+</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const MN=['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+const WD=['нд','пн','вт','ср','чт','пт','сб'];
+const T=new Date();
+const A={ym:`${T.getFullYear()}-${String(T.getMonth()+1).padStart(2,'0')}`,year:T.getFullYear(),cmp:false,view:'table',sol:{},plan:{},showHidden:false,modal:null,mtype:'sick'};
+let db=null;
+const dimOf=ym=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDate()};
+const fm=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const shortName=f=>{const p=(f||'').trim().split(/\s+/);return (p[0]||'—')+(p[1]?' '+p[1][0]+'.':'')+(p[2]?p[2][0]+'.':'')};
+const ids=()=>Object.keys(A.sol).filter(i=>A.showHidden||!(A.plan[i]||{}).hidden)
+  .sort((a,b)=>(A.sol[a].name||'').localeCompare(A.sol[b].name||'','uk'));
+// Розрахунок як в основному додатку
+function calc(s,ym,k,c){
+  const n=dimOf(ym),base=+s.baseSalary||0,p=+s.obshchakPercent||0;
+  const tot=base+Math.round(30000/n*k)+Math.round(100000/n*c);
+  const ob=Math.floor(tot*p/100/100)*100;
+  return{tot,ob,na:tot-ob};
+}
+const sets=(id,ym)=>{
+  const s=A.sol[id],p=A.plan[id]||{};
+  const g=(o,k)=>new Set((o&&o[k])||[]);
+  const has=!!(s.khati&&s.khati[ym]);
+  return{S:g(p.sick,ym),K:g(p.khati,ym),C:g(p.combat,ym),SK:has?g(s.khati,ym):null,SC:has&&s.combat&&s.combat[ym]?g(s.combat,ym):(has?new Set():null)};
+};
+function render(){
+  $('#cmpBtn').classList.toggle('on',A.cmp);
+  $('#viewBtn').textContent=A.view==='table'?'Статистика':'Таблиця';
+  $('#monthBar').style.display=A.view==='table'?'flex':'none';
+  $('#yearBar').style.display=A.view==='table'?'none':'flex';
+  fillYM();$('#yl').textContent=A.year;
+  A.view==='table'?renderTable():renderStats();
+  const hid=Object.keys(A.sol).filter(i=>(A.plan[i]||{}).hidden).length;
+  $('#foot').innerHTML=hid?`Приховано: ${hid} · <a id="tgH">${A.showHidden?'сховати':'показати'}</a>`:'';
+  const tg=$('#tgH');if(tg)tg.onclick=()=>{A.showHidden=!A.showHidden;render()};
+}
+function renderTable(){
+  const n=dimOf(A.ym),[Y,M]=A.ym.split('-').map(Number),list=ids();
+  const days=[...Array(n)].map((_,i)=>i+1);
+  const wk=d=>{const w=new Date(Y,M-1,d).getDay();return w==0||w==6?' we':''};
+  const cmp=A.cmp,rows=cmp?5:3;
+  const cls=['sick','kh','cb','kh','cb'],lab=['Лік./відп.','Хата (ком.)','Бойові (ком.)','Хата (боєць)','Бойові (боєць)'],tp=['sick','khati','combat'];
+  const z=()=>Array(n+1).fill(0);
+  const cnt={S:z(),K:z(),C:z(),SK:z(),SC:z()};
+  const tot={S:0,K:0,C:0,SK:0,SC:0};let totOb=0,totObS=0;
+  let h='<table id="tbl"><thead><tr><th class="c1">Прізвище</th><th class="c2">Рядок</th>'+
+    days.map(d=>`<th class="d${wk(d)}">${d}<small>${WD[new Date(Y,M-1,d).getDay()]}</small></th>`).join('')+
+    '<th class="sm">Сума</th><th class="ob">На общак</th></tr></thead><tbody>';
+  list.forEach(id=>{
+    const s=A.sol[id],st=sets(id,A.ym),arr=[st.S,st.K,st.C,st.SK,st.SC];
+    const a=calc(s,A.ym,st.K.size,st.C.size);totOb+=a.ob;
+    let b=null;if(st.SK){b=calc(s,A.ym,st.SK.size,st.SC.size);totObS+=b.ob}
+    ['S','K','C'].forEach(k=>{st[k].forEach(d=>{if(d<=n)cnt[k][d]++});tot[k]+=st[k].size});
+    if(st.SK){['SK','SC'].forEach(k=>{st[k].forEach(d=>{if(d<=n)cnt[k][d]++});tot[k]+=st[k].size})}
+    for(let i=0;i<rows;i++){
+      const set=arr[i];
+      let tr=`<tr class="${i?'':'first'}">`;
+      if(i==0)tr+=`<td class="c1 nm" rowspan="${rows}" data-n="${id}" title="${(s.name||'').replace(/"/g,'')}">${shortName(s.name)}${cmp?`<small>${fm(s.baseSalary)} грн · ${s.obshchakPercent}%</small>`:''}</td>`;
+      tr+=`<td class="c2 lb ${cls[i]}">${lab[i]}</td>`;
+      days.forEach(d=>{
+        const on=set&&set.has(d);let m=false;
+        if(cmp&&i>0){const x=(i==1||i==3)?st.K:st.C,y=(i==1||i==3)?st.SK:st.SC;if(y)m=x.has(d)!==y.has(d)}
+        tr+=`<td class="d ${cls[i]}${on?' on':''}${m?' mis':''}${wk(d)}${i<3?' ed':' ro'}"${i<3?` data-i="${id}" data-t="${tp[i]}" data-d="${d}"`:''}></td>`;
+      });
+      let df='';
+      if(i>=3){const base=i==3?st.K.size:st.C.size;if(set){const dv=set.size-base;df=`<span class="df ${dv?'p':'z'}">${dv>0?'+'+dv:dv<0?dv:'='}</span>`}}
+      tr+=`<td class="sm">${set?set.size:'—'}${df}</td>`;
+      if(i==0)tr+=`<td class="ob" rowspan="3">${fm(a.ob)}<small>з ${fm(a.tot)}</small></td>`;
+      if(i==3)tr+=`<td class="ob" rowspan="2">${b?fm(b.ob)+`<span class="df ${b.ob==a.ob?'z':'p'}">${b.ob==a.ob?'=':(b.ob>a.ob?'+':'')+fm(b.ob-a.ob)}</span><small>за даними бійця</small>`:'—'}</td>`;
+      h+=tr+'</tr>';
+    }
+  });
+  const F=[['Всього на бойових','C','cb'],['Всього на хаті','K','kh'],['Всього відпуска / лікарняні','S','sick']];
+  if(cmp)F.push(['На бойових (за даними бійців)','SC','cb'],['На хаті (за даними бійців)','SK','kh']);
+  h+='</tbody><tfoot>';
+  F.forEach((f,j)=>{
+    const bt=`bottom:calc(var(--H)*${F.length-1-j})`;
+    h+=`<tr><td class="c1 lb ${f[2]}" colspan="2" style="${bt};width:calc(var(--c1w) + var(--c2w));max-width:none">${f[0]}</td>`+
+      days.map(d=>`<td class="${cnt[f[1]][d]?'':'z'}${wk(d)}" style="${bt}">${cnt[f[1]][d]||'·'}</td>`).join('')+
+      `<td style="${bt}">${tot[f[1]]}</td><td class="ob" style="${bt}">${j==0?fm(totOb)+'<small>загалом</small>':(cmp&&j==3?fm(totObS)+'<small>за даними бійців</small>':'')}</td></tr>`;
+  });
+  h+='</tfoot></table>';
+  $('#wrap').innerHTML=list.length?h:'<p class="mut" style="padding:14px">Поки немає синхронізованих бійців. Вони з’являться тут, коли в основному додатку буде вказано ПІБ.</p>';
+  $('#status').textContent=`${MN[M-1]} ${Y} · бійців: ${list.length}`;
+}
+function agg(ym){
+  const o={c:0,k:0,s:0,sc:0,sk:0,tot:0,ob:0,na:0,obS:0,has:false};
+  ids().forEach(id=>{
+    const s=A.sol[id],p=A.plan[id]||{},L=(m)=>(m&&m[ym])||[];
+    const C=L(p.combat),K=L(p.khati),S=L(p.sick),hs=!!(s.khati&&s.khati[ym]);
+    if(C.length||K.length||S.length||hs)o.has=true;
+    o.c+=C.length;o.k+=K.length;o.s+=S.length;
+    const a=calc(s,ym,K.length,C.length);o.tot+=a.tot;o.ob+=a.ob;o.na+=a.na;
+    if(hs){const SK=L(s.khati),SC=L(s.combat);o.sk+=SK.length;o.sc+=SC.length;o.obS+=calc(s,ym,SK.length,SC.length).ob}
+  });
+  return o;
+}
+function renderStats(){
+  const cmp=A.cmp;
+  let h='<table class="stat"><thead><tr><th>Місяць</th><th>Бойові<small>чол·днів</small></th><th>Хата<small>чол·днів</small></th><th>Відп./лік.<small>чол·днів</small></th><th>До виплати<small>грн</small></th><th>На общак<small>грн</small></th>'+
+    (cmp?'<th>Бойові (бійці)</th><th>Хата (бійці)</th><th>Общак (бійці)</th>':'')+'</tr></thead><tbody>';
+  const T0={c:0,k:0,s:0,sc:0,sk:0,tot:0,ob:0,na:0,obS:0};
+  MN.forEach((m,i)=>{
+    const ym=`${A.year}-${String(i+1).padStart(2,'0')}`,o=agg(ym);
+    if(!o.has){h+=`<tr><td style="text-align:left"><b>${m}</b></td><td colspan="${cmp?8:5}" class="mut">—</td></tr>`;return}
+    Object.keys(T0).forEach(k=>T0[k]+=o[k]);
+    h+=`<tr><td style="text-align:left"><b>${m}</b></td><td>${o.c}</td><td>${o.k}</td><td>${o.s}</td><td>${fm(o.tot)}</td><td>${fm(o.ob)}</td>`+
+      (cmp?`<td>${o.sc}</td><td>${o.sk}</td><td>${fm(o.obS)}</td>`:'')+'</tr>';
+  });
+  h+=`<tr class="tot"><td style="text-align:left">Всього за ${A.year}</td><td>${T0.c}</td><td>${T0.k}</td><td>${T0.s}</td><td>${fm(T0.tot)}</td><td>${fm(T0.ob)}</td>`+
+    (cmp?`<td>${T0.sc}</td><td>${T0.sk}</td><td>${fm(T0.obS)}</td>`:'')+'</tr></tbody></table>';
+  $('#wrap').innerHTML=h;
+  $('#status').textContent=`Статистика ${A.year} · бійців: ${ids().length}`;
+}
+// ---- запис плану командира ----
+function savePlan(id,S,K,C){
+  const p=A.plan[id]=A.plan[id]||{};const f=(k,v)=>{p[k]=p[k]||{};p[k][A.ym]=[...v].sort((a,b)=>a-b)};
+  f('sick',S);f('khati',K);f('combat',C);
+  render();
+  if(db)db.collection('plan').doc(id).set({sick:{[A.ym]:p.sick[A.ym]},khati:{[A.ym]:p.khati[A.ym]},combat:{[A.ym]:p.combat[A.ym]}},{merge:true}).catch(e=>{console.error(e);$('#status').textContent='Помилка запису: '+e.code});
+}
+function toggle(id,t,d){
+  const st=sets(id,A.ym),m={sick:st.S,khati:st.K,combat:st.C};
+  if(m[t].has(d))m[t].delete(d);else{Object.values(m).forEach(x=>x.delete(d));m[t].add(d)}
+  savePlan(id,st.S,st.K,st.C);
+}
+$('#wrap').addEventListener('click',e=>{
+  const c=e.target.closest('td');if(!c)return;
+  if(c.dataset.i)toggle(c.dataset.i,c.dataset.t,+c.dataset.d);
+  else if(c.classList.contains('nm'))openModal(c.dataset.n);
+});
+// ---- модальне вікно бійця ----
+function openModal(id){
+  A.modal=id;const s=A.sol[id],n=dimOf(A.ym);
+  $('#mdName').textContent=s.name;
+  $('#mdInfo').textContent=`${MN[+A.ym.slice(5)-1]} ${A.ym.slice(0,4)} · база ${fm(s.baseSalary)} грн · общак ${s.obshchakPercent}%`;
+  $('#mdTo').value=n;$('#mdTo').max=n;$('#mdFrom').max=n;
+  $('#mdHide').textContent=(A.plan[id]||{}).hidden?'Показати у списку':'Приховати';
+  $('#md').classList.remove('hidden');
+}
+$('#mdType').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.mtype=b.dataset.v;document.querySelectorAll('#mdType button').forEach(x=>x.classList.toggle('sel',x===b))};
+$('#mdClose').onclick=()=>$('#md').classList.add('hidden');
+$('#mdApply').onclick=()=>{
+  const id=A.modal,n=dimOf(A.ym),f=Math.max(1,+$('#mdFrom').value||1),t=Math.min(n,+$('#mdTo').value||n);
+  const st=sets(id,A.ym),m={sick:st.S,khati:st.K,combat:st.C};
+  for(let d=f;d<=t;d++){Object.values(m).forEach(x=>x.delete(d));if(A.mtype!=='clear')m[A.mtype].add(d)}
+  savePlan(id,st.S,st.K,st.C);$('#md').classList.add('hidden');
+};
+$('#mdHide').onclick=()=>{
+  const id=A.modal,v=!(A.plan[id]||{}).hidden;A.plan[id]=A.plan[id]||{};A.plan[id].hidden=v;
+  if(db)db.collection('plan').doc(id).set({hidden:v},{merge:true});
+  $('#md').classList.add('hidden');render();
+};
+// ---- навігація ----
+const shift=d=>{let[y,m]=A.ym.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}A.ym=`${y}-${String(m).padStart(2,'0')}`;A.year=y;render()};
+$('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);
+function fillYM(){
+  const y=+A.ym.slice(0,4),m=+A.ym.slice(5);
+  const sm=$('#ymM'),sy=$('#ymY');
+  if(!sm.options.length)sm.innerHTML=MN.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
+  const ys=[];for(let k=Math.min(y,T.getFullYear())-3;k<=Math.max(y,T.getFullYear())+3;k++)ys.push(k);
+  if(sy.options.length!==ys.length||+sy.options[0].value!==ys[0])sy.innerHTML=ys.map(k=>`<option>${k}</option>`).join('');
+  sm.value=m;sy.value=y;
+}
+const pickYM=()=>{A.ym=`${$('#ymY').value}-${String($('#ymM').value).padStart(2,'0')}`;A.year=+$('#ymY').value;render()};
+$('#ymM').onchange=pickYM;$('#ymY').onchange=pickYM;
+$('#yprev').onclick=()=>{A.year--;render()};$('#ynext').onclick=()=>{A.year++;render()};
+$('#cmpBtn').onclick=()=>{A.cmp=!A.cmp;render()};
+$('#viewBtn').onclick=()=>{A.view=A.view==='table'?'stats':'table';if(A.view==='stats')A.year=+A.ym.slice(0,4);render()};
+
+// ---- тема і розмір шрифту ----
+const PREF=(()=>{try{return JSON.parse(localStorage.getItem('cmd_pref'))||{}}catch(e){return{}}})();
+A.theme=PREF.theme||'dark';A.fs=PREF.fs||12;
+function applyPrefs(){
+  document.documentElement.dataset.theme=A.theme;
+  document.documentElement.style.setProperty('--fs',A.fs+'px');
+  $('#thm').textContent=A.theme==='dark'?'☀':'🌙';
+  document.querySelector('meta[name=theme-color]').content=A.theme==='dark'?'#0b0d13':'#eef2f7';
+  try{localStorage.setItem('cmd_pref',JSON.stringify({theme:A.theme,fs:A.fs}))}catch(e){}
+}
+$('#thm').onclick=()=>{A.theme=A.theme==='dark'?'light':'dark';applyPrefs()};
+$('#fsm').onclick=()=>{A.fs=Math.max(9,A.fs-1);applyPrefs()};
+$('#fsp').onclick=()=>{A.fs=Math.min(20,A.fs+1);applyPrefs()};
+applyPrefs();
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+// ---- Excel (копія вигляду таблиці) ----
+const rgb=c=>{const m=c.match(/[\d.]+/g).map(Number);return{r:m[0],g:m[1],b:m[2],a:m[3]===undefined?1:m[3]}};
+const hex=o=>[o.r,o.g,o.b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();
+async function toExcel(){
+  const tb=$('#wrap table');if(!tb)return;
+  if(!window.ExcelJS){alert('Бібліотека Excel не завантажилась. Потрібен інтернет.');return}
+  const isT=A.view==='table',n=dimOf(A.ym);
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(isT?`${MN[+A.ym.slice(5)-1]} ${A.ym.slice(0,4)}`:'Статистика '+A.year);
+  const tbg=rgb(getComputedStyle(tb).backgroundColor),occ=[],off=1;
+  [...tb.rows].forEach((tr,ri)=>{
+    occ[ri]=occ[ri]||[];let ci=0;
+    [...tr.cells].forEach(td=>{
+      while(occ[ri][ci])ci++;
+      const rs=td.rowSpan,cs=td.colSpan;
+      for(let a=0;a<rs;a++){occ[ri+a]=occ[ri+a]||[];for(let b=0;b<cs;b++)occ[ri+a][ci+b]=1}
+      const cell=ws.getCell(ri+1+off,ci+1),st=getComputedStyle(td);
+      const t=td.innerText.replace(/\s*\n\s*/g,'\n').trim();
+      cell.value=/^\d[\d ]*$/.test(t)?Number(t.replace(/ /g,'')):t;
+      let bg=rgb(st.backgroundColor);
+      if(bg.a===0)bg=tbg;
+      else if(td.classList.contains('ro')&&td.classList.contains('on'))bg={r:bg.r*.55+tbg.r*.45,g:bg.g*.55+tbg.g*.45,b:bg.b*.55+tbg.b*.45,a:1};
+      const fc=rgb(st.color),left=td.classList.contains('c1')||td.classList.contains('c2')||td.classList.contains('nm')||td.style.textAlign==='left';
+      const mis=td.classList.contains('mis'),bd={style:mis?'medium':'thin',color:{argb:mis?'FFF43F5E':'FF8896AB'}};
+      cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+hex(bg)}};
+      cell.font={name:'Calibri',size:Math.max(8,Math.round(parseFloat(st.fontSize)*.85)),bold:+st.fontWeight>=700,color:{argb:'FF'+hex(fc)}};
+      cell.alignment={horizontal:left?'left':'center',vertical:'middle',wrapText:true};
+      cell.border={top:bd,left:bd,bottom:bd,right:bd};
+      if(rs>1||cs>1)ws.mergeCells(ri+1+off,ci+1,ri+rs+off,ci+cs);
+    });
+    ws.getRow(ri+1+off).height=ri===0?32:20;
+  });
+  const ncol=Math.max(...occ.map(a=>a.length));
+  const title=(isT?`${MN[+A.ym.slice(5)-1]} ${A.ym.slice(0,4)}`:`Статистика за ${A.year} рік`)+(A.cmp?' — порівняння':'');
+  ws.mergeCells(1,1,1,ncol);
+  const tc=ws.getCell(1,1);tc.value=title;
+  tc.font={name:'Calibri',size:16,bold:true,color:{argb:'FF111111'}};
+  tc.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD4AF37'}};
+  tc.alignment={horizontal:'center',vertical:'middle'};
+  ws.getRow(1).height=30;
+  const widths=isT?[18,15,...Array(n).fill(4.6),9,15]:[18,...Array(12).fill(14)];
+  widths.forEach((w,i)=>ws.getColumn(i+1).width=w);
+  if(isT)ws.views=[{state:'frozen',xSplit:2,ySplit:2}];
+  const buf=await wb.xlsx.writeBuffer();
+  dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),(isT?'Облік_'+A.ym:'Статистика_'+A.year)+(A.cmp?'_порівняння':'')+'.xlsx');
+}
+$('#xlsBtn').onclick=()=>toExcel().catch(e=>{console.error(e);alert('Помилка експорту: '+e.message)});
+// ---- архів / бекап ----
+const bkMeta=()=>{const d=localStorage.getItem('cmd_lastbk');$('#bkLast').textContent=d?'Останній архів: '+new Date(d).toLocaleString('uk'):'Архів ще не створювався'};
+$('#bkBtn').onclick=()=>{bkMeta();$('#bk').classList.remove('hidden')};
+$('#bkClose').onclick=()=>$('#bk').classList.add('hidden');
+$('#bkSave').onclick=()=>{
+  const fix=(k,v)=>v&&typeof v==='object'&&'seconds' in v&&'nanoseconds' in v?new Date(v.seconds*1000).toISOString():v;
+  const now=new Date().toISOString();
+  const data={app:'oblik',version:1,created:now,soldiers:JSON.parse(JSON.stringify(A.sol,fix)),plan:JSON.parse(JSON.stringify(A.plan,fix))};
+  dl(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),'archive_'+now.slice(0,10)+'.json');
+  localStorage.setItem('cmd_lastbk',now);bkMeta();
+};
+$('#bkLoad').onclick=()=>$('#bkFile').click();
+$('#bkFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!db)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(d.app!=='oblik'||!d.plan)throw new Error('Це не файл архіву цього додатка');
+    const idl=Object.keys(d.plan);
+    if(!confirm(`Відновити відмітки командира для ${idl.length} бійців з архіву від ${String(d.created).slice(0,10)}?\nПоточні відмітки цих бійців буде замінено.`))return;
+    for(let i=0;i<idl.length;i+=400){const b=db.batch();idl.slice(i,i+400).forEach(id=>b.set(db.collection('plan').doc(id),d.plan[id]));await b.commit()}
+    alert('Відновлено.');$('#bk').classList.add('hidden');
+  }catch(err){alert('Не вдалося відновити: '+err.message)}
+};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// ---- Firebase + авторизація ----
+(function(){
+  const cfg=window.FIREBASE_CONFIG;
+  if(!window.firebase||!cfg||/PASTE/.test(cfg.apiKey||'PASTE')){
+    const b=$('#banner');b.style.display='block';b.textContent='Firebase не налаштовано: вставте свої дані в firebase-config.js.';
+    $('#status').textContent='Офлайн';$('#login').classList.add('hidden');render();return;
+  }
+  firebase.initializeApp(cfg);db=firebase.firestore();const auth=firebase.auth();
+  let unsubs=[];
+  const stop=()=>{unsubs.forEach(u=>u());unsubs=[];A.sol={};A.plan={}};
+  const err=e=>{console.error(e);$('#status').textContent=e.code==='permission-denied'?'Немає доступу: цей акаунт не є акаунтом командира':'Помилка зв’язку: '+e.code};
+  auth.onAuthStateChanged(u=>{
+    stop();
+    if(!u||u.isAnonymous){$('#login').classList.remove('hidden');$('#logout').style.display='none';$('#status').textContent='Потрібен вхід';render();return}
+    $('#login').classList.add('hidden');$('#logout').style.display='';$('#lPass').value='';
+    unsubs.push(db.collection('soldiers').onSnapshot(q=>{A.sol={};q.forEach(d=>{const v=d.data();if(v.name)A.sol[d.id]=v});render()},err));
+    unsubs.push(db.collection('plan').onSnapshot(q=>{A.plan={};q.forEach(d=>A.plan[d.id]=d.data());render()},err));
+    render();
+  });
+  const doLogin=async()=>{
+    $('#lErr').textContent='';
+    try{await auth.signInWithEmailAndPassword($('#lEmail').value.trim(),$('#lPass').value)}
+    catch(e){$('#lErr').textContent=/invalid|wrong-password|user-not-found/.test(e.code)?'Невірний email або пароль':'Помилка входу: '+e.code}
+  };
+  $('#loginBtn').onclick=doLogin;
+  $('#lPass').onkeydown=e=>{if(e.key==='Enter')doLogin()};
+  $('#logout').onclick=()=>auth.signOut();
+})();
+</script>
+</body>
+</html>
